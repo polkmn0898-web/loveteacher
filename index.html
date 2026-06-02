@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <title>Лучший учитель</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+    }
+
+    body {
+      font-family: 'Segoe UI', 'Georgia', 'Times New Roman', serif;
+      background: #1a1a2e;
+      min-height: 100vh;
+      min-height: 100dvh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      user-select: none;
+      -webkit-user-select: none;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    .screen {
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      height: 100dvh;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      transition: opacity 0.5s ease;
+      padding: 2rem;
+    }
+
+    .hidden {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    /* Стартовый экран */
+    #startScreen {
+      z-index: 10;
+    }
+
+    .title-start {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #ffd700;
+      text-shadow: 0 0 25px #ffaa00, 0 0 50px #ff8800;
+      text-align: center;
+      margin-bottom: 2.5rem;
+      animation: titlePulse 2s ease-in-out infinite;
+      letter-spacing: 2px;
+    }
+
+    @keyframes titlePulse {
+      0% { text-shadow: 0 0 25px #ffaa00, 0 0 50px #ff8800; }
+      50% { text-shadow: 0 0 40px #ffcc33, 0 0 80px #ffaa00; }
+      100% { text-shadow: 0 0 25px #ffaa00, 0 0 50px #ff8800; }
+    }
+
+    .btn-start {
+      font-size: 2rem;
+      font-weight: 700;
+      padding: 1rem 3.5rem;
+      border-radius: 3rem;
+      border: 3px solid #ffd700;
+      background: rgba(255, 215, 0, 0.1);
+      color: #ffd700;
+      cursor: pointer;
+      letter-spacing: 3px;
+      transition: all 0.3s ease;
+      text-shadow: 0 0 15px #ffaa00;
+      box-shadow: 0 0 25px rgba(255, 200, 0, 0.3);
+      backdrop-filter: blur(5px);
+    }
+
+    .btn-start:hover {
+      background: rgba(255, 215, 0, 0.2);
+      box-shadow: 0 0 45px rgba(255, 200, 0, 0.5);
+      transform: scale(1.05);
+    }
+
+    .btn-start:active {
+      transform: scale(0.95);
+    }
+
+    /* Игровой экран */
+    #gameScreen {
+      z-index: 5;
+      position: relative;
+    }
+
+    .center-phrase {
+      font-size: 2.2rem;
+      font-weight: 700;
+      color: #ffffff;
+      text-align: center;
+      text-shadow: 0 0 20px rgba(255, 255, 255, 0.8), 0 0 40px rgba(255, 255, 255, 0.4);
+      position: relative;
+      z-index: 10;
+      transition: all 0.5s ease;
+      max-width: 90%;
+      padding: 1rem;
+    }
+
+    /* Вылетающие слова — как пули */
+    .flying-word {
+      position: absolute;
+      font-weight: 600;
+      pointer-events: none;
+      white-space: nowrap;
+      z-index: 6;
+      letter-spacing: 1px;
+      opacity: 0;
+      animation: shootOut 1.8s ease-out forwards;
+    }
+
+    @keyframes shootOut {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0.1);
+        filter: brightness(0.3);
+      }
+      8% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.5);
+        filter: brightness(2.5);
+      }
+      20% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1.1);
+        filter: brightness(2);
+      }
+      35% {
+        opacity: 1;
+        transform: translate(0, 0) scale(0.95);
+        filter: brightness(1.5);
+      }
+      100% {
+        opacity: 1;
+        transform: translate(var(--tx), var(--ty)) scale(0.85);
+        filter: brightness(1.4);
+      }
+    }
+
+    /* Вечное свечение после вылета */
+    .flying-word.glowing {
+      animation: eternalGlow 2s ease-in-out infinite;
+    }
+
+    @keyframes eternalGlow {
+      0% { text-shadow: 0 0 8px currentColor, 0 0 20px currentColor; }
+      50% { text-shadow: 0 0 18px currentColor, 0 0 40px currentColor, 0 0 60px currentColor; }
+      100% { text-shadow: 0 0 8px currentColor, 0 0 20px currentColor; }
+    }
+
+    .flying-word.fading {
+      opacity: 0;
+      filter: brightness(0.1);
+      transition: opacity 0.5s ease, filter 0.5s ease;
+    }
+
+    .word-negative {
+      color: #ff9999;
+      text-shadow: 0 0 8px #ff6666, 0 0 20px #ff4444, 0 0 35px #ff3333;
+    }
+
+    .word-positive {
+      color: #ffe680;
+      text-shadow: 0 0 8px #ffcc00, 0 0 20px #ffaa00, 0 0 35px #ff8800;
+    }
+
+    /* Финальный экран */
+    #finalScreen {
+      z-index: 15;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 1s ease;
+    }
+
+    #finalScreen.visible {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .final-love {
+      font-size: 3rem;
+      font-weight: 800;
+      color: #ffd700;
+      text-shadow: 0 0 30px #ffaa00, 0 0 60px #ff8800, 0 0 90px #ff6600;
+      text-align: center;
+      animation: loveGlow 1.5s ease-in-out infinite;
+    }
+
+    @keyframes loveGlow {
+      0% { text-shadow: 0 0 30px #ffaa00, 0 0 60px #ff8800; }
+      50% { text-shadow: 0 0 50px #ffcc33, 0 0 90px #ffaa00, 0 0 120px #ff8800; }
+      100% { text-shadow: 0 0 30px #ffaa00, 0 0 60px #ff8800; }
+    }
+
+    .heart-particle {
+      position: absolute;
+      pointer-events: none;
+      animation: heartFloat 4s ease-in forwards;
+      opacity: 0;
+      z-index: 20;
+    }
+
+    @keyframes heartFloat {
+      0% {
+        opacity: 0;
+        transform: translate(0, 0) scale(0);
+      }
+      10% {
+        opacity: 1;
+        transform: translate(0, 0) scale(1.2);
+      }
+      100% {
+        opacity: 0;
+        transform: translate(var(--hx), var(--hy)) scale(0.3);
+      }
+    }
+
+    @media (max-width: 500px) {
+      .title-start {
+        font-size: 2.2rem;
+      }
+      .btn-start {
+        font-size: 1.6rem;
+        padding: 0.8rem 2.5rem;
+      }
+      .center-phrase {
+        font-size: 1.5rem;
+      }
+      .final-love {
+        font-size: 2.2rem;
+      }
+    }
+  </style>
+</head>
+<body>
+
+  <div id="startScreen" class="screen">
+    <div class="title-start">Лучший учитель</div>
+    <button class="btn-start" id="btnStart">СТАРТ</button>
+  </div>
+
+  <div id="gameScreen" class="screen hidden">
+    <div class="center-phrase" id="centerPhrase"></div>
+  </div>
+
+  <div id="finalScreen" class="screen">
+    <div class="final-love">мы вас очень любим</div>
+  </div>
+
+  <script>
+    (function() {
+      const startScreen = document.getElementById('startScreen');
+      const gameScreen = document.getElementById('gameScreen');
+      const finalScreen = document.getElementById('finalScreen');
+      const centerPhrase = document.getElementById('centerPhrase');
+      const btnStart = document.getElementById('btnStart');
+
+      const stages = [
+        {
+          text: 'как вам с нами не легко',
+          words: ['кринж', 'боже', 'зануда', 'скука'],
+          wordClass: 'word-negative'
+        },
+        {
+          text: 'но мы вас очень любим и уважаем',
+          words: ['помогали с ОГЭ', 'решали задания', 'объясняли', 'поддерживали'],
+          wordClass: 'word-positive'
+        }
+      ];
+
+      let currentStage = 0;
+      let activeWords = [];
+      let spawnTimers = [];
+
+      btnStart.addEventListener('click', () => {
+        startScreen.classList.add('hidden');
+        gameScreen.classList.remove('hidden');
+        finalScreen.classList.remove('visible');
+        currentStage = 0;
+        clearAllWords();
+        runStage(currentStage);
+      });
+
+      function clearAllWords() {
+        spawnTimers.forEach(t => clearTimeout(t));
+        spawnTimers = [];
+        activeWords.forEach(w => w.remove());
+        activeWords = [];
+      }
+
+      function runStage(index) {
+        if (index >= stages.length) {
+          fadeOutWords(() => {
+            setTimeout(() => showFinal(), 300);
+          });
+          return;
+        }
+
+        const stage = stages[index];
+
+        centerPhrase.textContent = stage.text;
+        centerPhrase.style.opacity = '1';
+        centerPhrase.style.transform = 'scale(1)';
+
+        // Убираем прошлые слова
+        fadeOutWords(() => {
+          // Запускаем слова по одному
+          spawnWordsOneByOne(stage.words, stage.wordClass);
+        });
+
+        // Переход к следующему этапу
+        setTimeout(() => {
+          centerPhrase.style.opacity = '0';
+          centerPhrase.style.transform = 'scale(0.9)';
+
+          setTimeout(() => {
+            currentStage++;
+            runStage(currentStage);
+          }, 600);
+        }, 4000);
+      }
+
+      function spawnWordsOneByOne(words, wordClass) {
+        const phraseRect = centerPhrase.getBoundingClientRect();
+        const gameRect = gameScreen.getBoundingClientRect();
+        const centerX = phraseRect.left + phraseRect.width / 2 - gameRect.left;
+        const centerY = phraseRect.top + phraseRect.height / 2 - gameRect.top;
+
+        // Направления для каждого слова
+        const angles = words.map((_, i) => {
+          return (i / words.length) * Math.PI * 2 + (Math.random() - 0.5) * 0.3;
+        });
+
+        words.forEach((word, i) => {
+          const timer = setTimeout(() => {
+            const el = document.createElement('span');
+            el.textContent = word;
+            el.classList.add('flying-word', wordClass);
+            el.style.fontSize = (1.1 + Math.random() * 0.5) + 'rem';
+
+            const angle = angles[i];
+            const distance = 90 + Math.random() * 130;
+            const tx = Math.cos(angle) * distance;
+            const ty = Math.sin(angle) * distance;
+
+            el.style.setProperty('--tx', tx + 'px');
+            el.style.setProperty('--ty', ty + 'px');
+            el.style.left = centerX + 'px';
+            el.style.top = centerY + 'px';
+
+            el.addEventListener('animationend', () => {
+              el.classList.add('glowing');
+              el.style.transform = `translate(${tx}px, ${ty}px) scale(0.85)`;
+              el.style.animation = 'none';
+              el.style.opacity = '1';
+            });
+
+            gameScreen.appendChild(el);
+            activeWords.push(el);
+
+          }, i * 350); // каждые 350мс — новое слово
+
+          spawnTimers.push(timer);
+        });
+      }
+
+      function fadeOutWords(callback) {
+        spawnTimers.forEach(t => clearTimeout(t));
+        spawnTimers = [];
+
+        if (activeWords.length === 0) {
+          if (callback) callback();
+          return;
+        }
+
+        let faded = 0;
+        const total = activeWords.length;
+        const wordsToFade = [...activeWords];
+        activeWords = [];
+
+        wordsToFade.forEach((word, i) => {
+          setTimeout(() => {
+            word.classList.add('fading');
+            word.addEventListener('transitionend', function handler() {
+              word.removeEventListener('transitionend', handler);
+              word.remove();
+              faded++;
+              if (faded >= total && callback) callback();
+            });
+          }, i * 60); // затухают тоже по очереди
+        });
+
+        setTimeout(() => {
+          if (callback && faded < total) callback();
+        }, 1000);
+      }
+
+      function showFinal() {
+        gameScreen.style.transition = 'opacity 0.8s ease';
+        gameScreen.style.opacity = '0';
+
+        setTimeout(() => {
+          gameScreen.classList.add('hidden');
+          gameScreen.style.opacity = '1';
+          finalScreen.classList.add('visible');
+          spawnHearts();
+        }, 800);
+      }
+
+      function spawnHearts() {
+        const hearts = ['❤️', '💛', '💖', '✨', '💝', '💗', '💕', '🌟'];
+
+        for (let i = 0; i < 25; i++) {
+          setTimeout(() => {
+            const heart = document.createElement('span');
+            heart.classList.add('heart-particle');
+            heart.textContent = hearts[Math.floor(Math.random() * hearts.length)];
+            heart.style.left = (10 + Math.random() * 80) + '%';
+            heart.style.top = (20 + Math.random() * 60) + '%';
+
+            const hx = (Math.random() - 0.5) * 280;
+            const hy = -60 - Math.random() * 280;
+            heart.style.setProperty('--hx', hx + 'px');
+            heart.style.setProperty('--hy', hy + 'px');
+            heart.style.animationDelay = Math.random() * 2 + 's';
+            heart.style.fontSize = (1 + Math.random() * 2.5) + 'rem';
+
+            finalScreen.appendChild(heart);
+            setTimeout(() => heart.remove(), 4500);
+          }, i * 180);
+        }
+
+        setTimeout(() => {
+          if (finalScreen.classList.contains('visible')) spawnHearts();
+        }, 5000);
+      }
+
+    })();
+  </script>
+</body>
+</html>
